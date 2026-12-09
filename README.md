@@ -127,6 +127,6 @@ test/         node:test suites for the chain, exporters, anchor seam, agent help
 
 **运行**：`npm install` → `npm test`（构建 + 46 个测试）→ `npm run demo`（五步演示：查徽章 → 出示属性证明 → x402 收款 → 完成任务 → x402 付款，随后校验、锚定、打印导出）→ `npm run demo:x402`（审计版付款演示：真实流程跑通后把链中 paymentProof 与 facilitator 登记、导出文件交叉核对，6/6）。
 
-**x402 支付层（已预建）**：`src/x402/` 实现了完整的付费调用状态机（402 挑战 → EIP-3009 签名授权 → 带付款重试 → facilitator 结算，付款方零 gas，与本项目此前在 Blockchain IQ 上的真实 x402 实证同一套模式）、服务端闸门（金额/过期/重放三查在调 facilitator 之前先行拦截）、mock 与 HTTP 两种 facilitator 客户端，以及审计桥 `AuditedPaymentClient`——每笔结算成功的付款都会带结算凭证（交易哈希等）落进哈希链，第 12 条导出会把凭证打印在对应事件旁。网络/代币/收款地址/签名器全部走配置，缺配置时抛 `X402NotConfiguredError` 逐项列缺，不写死任何占位地址；本地全流程由 mock facilitator + mock signer 跑通并有测试覆盖。真实签名器 `ViemPaymentSigner` 已实现（viem + 部署配置注入的钱包密钥，签真正的 EIP-3009/EIP-712 授权，签名可离线验真、已过全流程结算测试）——钱包注资后只剩把客户端指向生产 facilitator 跑一笔真实小额付款。
+**x402 支付层（已实现）**：`src/x402/` 实现了完整的付费调用状态机（402 挑战 → EIP-3009 签名授权 → 带付款重试 → facilitator 结算，付款方零 gas，与本项目此前在 Blockchain IQ 上的真实 x402 实证同一套模式）、服务端闸门（金额/过期/重放三查在调 facilitator 之前先行拦截）、mock 与 HTTP 两种 facilitator 客户端，以及审计桥 `AuditedPaymentClient`——每笔结算成功的付款都会带结算凭证（交易哈希等）落进哈希链，第 12 条导出会把凭证打印在对应事件旁。网络/代币/收款地址/签名器全部走配置，缺配置时抛 `X402NotConfiguredError` 逐项列缺，不写死任何占位地址；本地全流程由 mock facilitator + mock signer 跑通并有测试覆盖。真实签名器 `ViemPaymentSigner` 已实现（viem + 部署配置注入的钱包密钥，签真正的 EIP-3009/EIP-712 授权，签名可离线验真、已过全流程结算测试）——钱包注资后只剩把客户端指向生产 facilitator 跑一笔真实小额付款。
 
-**等用户本人的接缝点**：Concordium 测试网钱包 + 一次身份核验（拿徽章）是唯一需要项目所有者本人完成的步骤；完成前 `ConcordiumAnchorClient` 会以 `AnchorNotConfiguredError` 明确报出缺哪几项配置，完成之后只需在组合点换上真实客户端，核心代码不动。
+**接缝点已全部接通**：Concordium 测试网钱包与一次身份核验（项目所有者本人完成的唯一人工步骤）均已完成——锚定合约已部署（13372,0）、真实锚定交易已上链并回读验证、Agent 已在 CIS-8004 注册（token id 2168，status Active），与上方英文状态表一致。未配置时 `ConcordiumAnchorClient` 仍会以 `AnchorNotConfiguredError` 明确报出缺哪几项配置。
