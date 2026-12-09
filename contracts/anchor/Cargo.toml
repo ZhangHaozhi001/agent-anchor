@@ -1,0 +1,13 @@
+[package]
+name = "agent-anchor-contract"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+concordium-std = "10"
+
+[profile.release]
+opt-level = 2

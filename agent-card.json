@@ -1,0 +1,80 @@
+{
+  "name": "AgentAnchor",
+  "description": "AgentAnchor anchors every action of an AI agent to one verified, accountable human: a hash-chained audit log of the agent's actions and x402 payments, anchored on Concordium testnet, exportable as an EU AI Act Article 12-style record.",
+  "url": "https://raw.githubusercontent.com/ZhangHaozhi001/agent-anchor/main/agent-card.json",
+  "version": "1.0.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "audit-trail",
+      "name": "Anchored audit trail",
+      "description": "Records agent actions and payments in a SHA-256 hash-chained log and anchors the root hash in a Concordium testnet contract.",
+      "tags": [
+        "audit",
+        "anchoring",
+        "concordium"
+      ]
+    },
+    {
+      "id": "article12-export",
+      "name": "EU AI Act Article 12 export",
+      "description": "Exports the audit log as an Article 12-style record (JSON and text) with an explicit chain-integrity verdict.",
+      "tags": [
+        "compliance",
+        "eu-ai-act"
+      ]
+    },
+    {
+      "id": "x402-payments",
+      "name": "x402 payments with settlement proofs",
+      "description": "Client and server x402 payment layer; settlement proofs are written into the audit chain at payment time.",
+      "tags": [
+        "x402",
+        "payments"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": null,
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:46s1Kx7DAt8y9WS38C2epSZGxy1zjXsifoQnr7WDCyZPprfvxF"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:46s1Kx7DAt8y9WS38C2epSZGxy1zjXsifoQnr7WDCyZPprfvxF",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/46s1Kx7DAt8y9WS38C2epSZGxy1zjXsifoQnr7WDCyZPprfvxF",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "AgentAnchor (solo builder)",
+    "url": "https://github.com/ZhangHaozhi001/agent-anchor"
+  }
+}
