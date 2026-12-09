@@ -53,7 +53,7 @@
         "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
         "required": false,
         "params": {
-          "tokenAddress": null,
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9W9mxst6TykQWyAhVT",
           "owner": {
             "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:46s1Kx7DAt8y9WS38C2epSZGxy1zjXsifoQnr7WDCyZPprfvxF"
           },
@@ -65,7 +65,7 @@
           "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
           "verification": {
             "service": "Concordium Agent Registry",
-            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/46s1Kx7DAt8y9WS38C2epSZGxy1zjXsifoQnr7WDCyZPprfvxF",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9W9mxst6TykQWyAhVT",
             "mcp": "https://agent-registry-mcp.concordium.com/mcp",
             "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
           }
@@ -76,5 +76,11 @@
   "provider": {
     "organization": "AgentAnchor (solo builder)",
     "url": "https://github.com/ZhangHaozhi001/agent-anchor"
-  }
+  },
+  "registrations": [
+    {
+      "agentId": 2168,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
 }
