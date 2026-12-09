@@ -18,9 +18,9 @@ The accountable human behind the agent verifies **once** with a Concordium ident
 
 | Component | How AgentAnchor uses it | Status in this repo |
 |---|---|---|
-| **On-chain anchoring (testnet)** | The audit chain's root hash is anchored via an `AnchorClient`, making the trail tamper-evident and CCDExplorer-verifiable | Interface + local mock client implemented and tested; `ConcordiumAnchorClient` skeleton is config-gated — its gRPC transport lands in the milestone right after the owner's wallet step (see *The anchoring seam*) |
-| **Concordium ID + Verify and Access** | The owner verifies once; the agent logs `identity.attribute_proof_presented` events (proof type + verifier, never identity data) | Modelled in the core (`ownerRef`, action type, demo flow); the live ZK proof flow wires in with the owner's identity-verification step |
-| **Agent Registry + ERC-8004 Agent Card + "Verified by Concordium" badge** | The agent's identity (`AgentIdentity`) carries its home-chain address for the Agent Card link; counterparty badge checks are logged as `registry.badge_checked` | Modelled in the core; live registry registration is a later milestone (needs the owner's testnet wallet) |
+| **On-chain anchoring (testnet)** | The audit chain's root hash is anchored via an `AnchorClient`, making the trail tamper-evident and CCDExplorer-verifiable | Live on Concordium testnet: `ConcordiumAnchorClient` talks to the chain over the wallet-proxy REST API; the anchoring contract is deployed (13372,0) and a real anchor transaction is finalised and read back verified (see *The anchoring seam*). A local mock client remains for offline runs |
+| **Concordium ID + Verify and Access** | The owner verifies once; the agent logs `identity.attribute_proof_presented` events (proof type + verifier, never identity data) | Testnet identity issued and the account created on chain; attribute-proof presentations are modelled in the core (`ownerRef`, action type, demo flow) and the live ZK proof flow wires into the same seam |
+| **Agent Registry + ERC-8004 Agent Card + "Verified by Concordium" badge** | The agent's identity (`AgentIdentity`) carries its home-chain address for the Agent Card link; counterparty badge checks are logged as `registry.badge_checked` | Registered on Concordium testnet: CIS-8004 token id 2168 (status Active), the home-chain key is registered in the CIS-8 External Key Registry, the final Agent Card is hosted in this repo with its hash set on chain, and the badge check passes (valid) |
 | **x402 payments + sponsored transactions** | Payments are logged as `payment.sent` / `payment.received` with `rail: "x402"` and a `sponsored` flag | Payment flow implemented and tested locally: explicit challenge → sign → retry state machine, server gate with amount/expiry/replay checks, mock + HTTP facilitator clients, and an audited client that writes every settled payment into the hash chain **with its settlement proof** (`paymentProof`), which the Article 12 export surfaces. Live settlement needs deployment config (network/asset/signer) — every component refuses to run unconfigured and lists what is missing; no placeholder addresses anywhere |
 
 ## Quick start
@@ -64,7 +64,7 @@ The export carries the system identity (agent + accountable owner reference), th
 - **`ViemPaymentSigner`** — the real `PaymentSigner`: viem + the payer's account (key injected via deployment configuration, never committed), signing genuine EIP-3009 typed data against the token's EIP-712 domain. Its signatures verify offline (`verifyTransferAuthorization`, covered by tests, including a full paid call settled through the gate against a signature-verifying facilitator).
 - **`AuditedPaymentClient`** — the accountability bridge: every settled outgoing payment is appended to the agent's hash chain as `payment.sent` with its `paymentProof`; `recordSettledPaymentReceived` does the same for incoming settlements. `npm run demo:x402` runs this version end to end and cross-checks the stored proof against the facilitator registry and the Article 12 export (6/6 checks).
 
-Configuration is contract-enforced, like the anchoring seam: network, asset, recipient and signer all come from deployment configuration, and any missing piece throws `X402NotConfiguredError` listing exactly what is missing. Nothing defaults to a placeholder address. Wiring live settlement after the owner's wallet step is now only configuration: inject the payer key into `ViemPaymentSigner`, point the client at the target network/asset, and give the gate an `HttpFacilitatorClient` — the flow code does not change.
+Configuration is contract-enforced, like the anchoring seam: network, asset, recipient and signer all come from deployment configuration, and any missing piece throws `X402NotConfiguredError` listing exactly what is missing. Nothing defaults to a placeholder address. Wiring live settlement is configuration only: inject the payer key into `ViemPaymentSigner`, point the client at the target network/asset, and give the gate an `HttpFacilitatorClient` — the flow code does not change.
 
 ## The anchoring seam
 
@@ -76,25 +76,22 @@ import { AnchorClient, MockAnchorClient } from "agent-anchor";
 // Local runs today:
 const anchorClient: AnchorClient = new MockAnchorClient();
 
-// After the owner's wallet step — same seam, core untouched:
-// const anchorClient = new ConcordiumAnchorClient({
-//   grpcEndpoint: "https://grpc.testnet.concordium.com:20000",
-//   accountAddress: "<owner testnet account>",
-//   contractAddress: "<anchoring contract index,subindex>",
-// });
+// Live wiring — same seam, core untouched (wallet-proxy REST transport;
+// see src/anchor/concordium-anchor-client.ts for the configuration contract):
+// const anchorClient = new ConcordiumAnchorClient({ ... });
 
 const receipt = await anchorClient.anchor(agent.log.anchorPayload());
 const ok = await anchorClient.verify(agent.log.anchorPayload(), receipt);
 ```
 
-`ConcordiumAnchorClient` today enforces its configuration contract: without a `grpcEndpoint`, an owner `accountAddress`, and a `contractAddress` it throws `AnchorNotConfiguredError` listing exactly what is missing. Those values exist only after the **owner's step** — creating a Concordium testnet wallet, claiming free test CCD, and completing identity verification for the badge. Mock receipts are explicitly labelled `network: "local-simulated"` and are **not** on any chain.
+`ConcordiumAnchorClient` enforces its configuration contract: without the required endpoint, account and contract values it throws `AnchorNotConfiguredError` listing exactly what is missing. It is wired live on Concordium testnet: the anchoring contract is deployed at index 13372, subindex 0, and a real anchor transaction (`c6384b0a2165e659a96f303f955d7466ddd85a199d56e0f20730a10152589fea`) carrying the audit log's root hash was finalised and read back verified (`verify: true`). Mock receipts are explicitly labelled `network: "local-simulated"` and are **not** on any chain — they exist only for offline runs.
 
 ## Repository layout
 
 ```
 src/
   audit/      hash chain core (hash.ts, audit-log.ts) + Article 12 exporters (export.ts)
-  anchor/     AnchorClient interface, MockAnchorClient, ConcordiumAnchorClient skeleton
+  anchor/     AnchorClient interface, MockAnchorClient, ConcordiumAnchorClient (live wallet-proxy REST client)
   x402/       payment layer: types, client state machine, server gate, facilitators, viem signer, audited bridge
   agent/      AccountableAgent — semantic action helpers over the log
   demo.ts     end-to-end demo scenario
@@ -106,14 +103,14 @@ test/         node:test suites for the chain, exporters, anchor seam, agent help
 ## Status & milestones
 
 - ✅ Hash-chained audit log core + tamper verification + Article 12 exporters — done, tested.
-- ✅ Anchoring interface + mock client + Concordium client skeleton — done, tested.
-- ✅ x402 payment layer (client state machine, server gate, mock + HTTP facilitators, audited bridge with settlement proofs in the chain and the export) — done, tested locally; live settlement awaits deployment config from the owner's wallet step.
-- ⏳ Owner's step: Concordium testnet wallet + identity verification (only the owner can do this).
-- ⏳ Wire the Concordium transport (root-hash anchoring contract calls + CCDExplorer read-back).
-- ⏳ Agent Registry registration + ERC-8004 Agent Card + badge check against the live registry.
+- ✅ Anchoring interface + mock client + live Concordium client (wallet-proxy REST) — done, tested; anchoring contract deployed on testnet.
+- ✅ x402 payment layer (client state machine, server gate, mock + HTTP facilitators, audited bridge with settlement proofs in the chain and the export) — done, tested locally; live settlement awaits a production facilitator and a funded payer configuration.
+- ✅ Testnet identity + account — done: identity issued by a Concordium testnet identity provider; account created on chain and funded with test CCD from the faucet.
+- ✅ Concordium transport wired: anchoring contract deployed (13372,0); a real anchor transaction is finalised on testnet and read back verified (`verify: true`).
+- ✅ Agent Registry registration — done: CIS-8004 token id 2168 (status Active), CIS-8 home-chain key registered, Agent Card hosted in this repo with its hash set on chain; badge check valid.
 - ✅ Real EIP-3009 `PaymentSigner` over viem — done, tested (offline signature verification + full-flow settlement against a verifying facilitator).
-- ⏳ Live x402 settlement run: funded payer wallet + production facilitator config (the owner's wallet step).
-- Final submission: 2026-12-09 (platform deadline 2026-12-09 23:59 UTC).
+- ⏳ Live x402 settlement run: funded payer wallet + production facilitator config.
+- Final submission: Encode Club, 2026-12-10 (platform deadline 2026-12-09 23:59 UTC).
 
 ---
 
